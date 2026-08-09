@@ -1,0 +1,2 @@
+# LOYZ
+pangkat dan akar
