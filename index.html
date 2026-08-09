@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Papan Pintar — Bilangan Berpangkat & Akar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board: #16332b;
+    --board-2: #1c3f34;
+    --board-line: rgba(244,241,232,0.08);
+    --chalk: #f4f1e6;
+    --chalk-dim: #cfd8cf;
+    --yellow: #ffd23f;
+    --pink: #ff7fc4;
+    --blue: #7dd3fc;
+    --red: #ff8577;
+    --wood: #8a5a34;
+    --wood-dark: #603c20;
+    --paper: #fbf4de;
+    --paper-line: #e3d6ac;
+    --ink: #2a2016;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Nunito', sans-serif;
+    background: radial-gradient(ellipse at top, #234b3e 0%, #0f261f 70%);
+    color: var(--chalk);
+    min-height:100vh;
+    padding: 28px 16px 80px;
+  }
+  .board{
+    max-width: 880px;
+    margin: 0 auto;
+    background:
+      linear-gradient(var(--board-line) 1px, transparent 1px) 0 0/100% 38px,
+      linear-gradient(90deg, var(--board-line) 1px, transparent 1px) 0 0/38px 100%,
+      var(--board);
+    border: 14px solid var(--wood);
+    border-image: linear-gradient(160deg, #a06f42, var(--wood) 40%, var(--wood-dark) 100%) 14;
+    border-radius: 10px;
+    box-shadow: 0 25px 60px -20px rgba(0,0,0,0.7), inset 0 0 60px rgba(0,0,0,0.35);
+    padding: 36px clamp(18px, 5vw, 48px) 48px;
+    position: relative;
+    overflow:hidden;
+  }
+  .dust{
+    position:absolute; top:-10px; width:6px; height:6px; border-radius:50%;
+    background: var(--chalk); opacity:0; pointer-events:none;
+    animation: fall linear infinite;
+  }
+  @keyframes fall{
+    0%{ transform: translateY(-10px) translateX(0); opacity:0; }
+    10%{ opacity:.5; }
+    100%{ transform: translateY(520px) translateX(12px); opacity:0; }
+  }
+  header{ text-align:center; margin-bottom: 34px; }
+  .eyebrow{
+    font-family:'Patrick Hand', cursive;
+    color: var(--blue); letter-spacing: 2px; text-transform:uppercase;
+    font-size: 0.9rem; margin: 0 0 6px;
+  }
+  h1{
+    font-family:'Caveat', cursive;
+    font-size: clamp(2.6rem, 7vw, 4.2rem);
+    margin: 0;
+    line-height: 1;
+    text-shadow: 0 0 18px rgba(244,241,232,0.25);
+  }
+  h1 span{ color: var(--yellow); }
+  h1 .akar-word{ color: var(--pink); }
+  .sub{
+    font-family:'Patrick Hand', cursive;
+    color: var(--chalk-dim); font-size: 1.15rem; margin-top: 10px;
+  }
+  .radical-doodle{ font-size: 2rem; color: var(--pink); }
+
+  section{ margin: 46px 0; }
+  .section-title{
+    font-family:'Caveat', cursive;
+    font-size: 2rem;
+    display:flex; align-items:center; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .chalk-underline{
+    display:inline-block; width: 34px; height: 3px; background: var(--yellow);
+    border-radius: 2px; opacity:.8;
+  }
+
+  .rule-grid{
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .rule-card{
+    border: 2px dashed rgba(244,241,232,0.35);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: rgba(244,241,232,0.03);
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .rule-card:hover{
+    transform: translateY(-3px);
+    background: rgba(244,241,232,0.07);
+  }
+  .rule-card.pangkat:hover{ border-color: var(--yellow); }
+  .rule-card.akar:hover{ border-color: var(--pink); }
+  .rule-formula{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 1.15rem; font-weight: 700;
+    margin: 0 0 8px;
+  }
+  .rule-card.pangkat .rule-formula{ color: var(--yellow); }
+  .rule-card.akar .rule-formula{ color: var(--pink); }
+  .rule-desc{ margin:0 0 8px; font-size: 0.92rem; color: var(--chalk-dim); }
+  .rule-example{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 0.85rem; color: var(--blue);
+    border-top: 1px solid rgba(244,241,232,0.15); padding-top: 8px;
+  }
+
+  /* Calculator - chalk box */
+  .calc-wrap{ display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 20px; }
+  .calc-box{
+    border: 2px solid rgba(244,241,232,0.25);
+    border-radius: 14px;
+    padding: 20px;
+    background: rgba(0,0,0,0.15);
+  }
+  .calc-box h3{
+    font-family:'Caveat', cursive; font-size: 1.6rem; margin: 0 0 4px;
+  }
+  .calc-box.pangkat h3{ color: var(--yellow); }
+  .calc-box.akar h3{ color: var(--pink); }
+  .calc-box p.hint{ margin: 0 0 14px; font-size: 0.85rem; color: var(--chalk-dim); font-family:'Patrick Hand', cursive; }
+  .input-row{ display:flex; gap: 10px; align-items:center; flex-wrap: wrap; margin-bottom: 12px; }
+  .input-row label{ font-size: 0.8rem; color: var(--chalk-dim); display:block; margin-bottom:4px; }
+  .field{ display:flex; flex-direction:column; }
+  input[type="number"], input[type="text"]{
+    font-family:'JetBrains Mono', monospace;
+    background: rgba(244,241,232,0.08);
+    border: 1px solid rgba(244,241,232,0.3);
+    color: var(--chalk);
+    border-radius: 8px;
+    padding: 9px 10px;
+    width: 92px;
+    font-size: 1rem;
+  }
+  input:focus{ outline: 2px solid var(--blue); outline-offset:1px; }
+  .btn{
+    font-family:'Nunito', sans-serif; font-weight: 800; font-size: 0.9rem;
+    border: none; border-radius: 8px; padding: 10px 18px; cursor:pointer;
+    transition: transform .1s ease, filter .1s ease;
+  }
+  .btn:hover{ filter: brightness(1.1); transform: translateY(-1px); }
+  .btn:active{ transform: translateY(0); }
+  .btn-yellow{ background: var(--yellow); color: #3a2e00; }
+  .btn-pink{ background: var(--pink); color: #3a0026; }
+  .result{
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: rgba(0,0,0,0.25); font-family:'JetBrains Mono', monospace;
+    font-size: 0.95rem; min-height: 24px; line-height:1.6;
+  }
+  .result .big{ font-size: 1.4rem; font-weight:700; }
+  .result.pangkat .big{ color: var(--yellow); }
+  .result.akar .big{ color: var(--pink); }
+
+  /* Worksheet pinned on board */
+  .worksheet{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 30px clamp(16px,4vw,34px) 26px;
+    position: relative;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45), 0 2px 0 rgba(0,0,0,0.2);
+    background-image: repeating-linear-gradient(var(--paper) 0 31px, var(--paper-line) 31px 32px);
+    transform: rotate(-0.4deg);
+  }
+  .pin{
+    position:absolute; top: -14px; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9a8f, #c0392b 70%);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+  }
+  .worksheet h3{
+    font-family:'Caveat', cursive; font-size: 2rem; margin: 0 0 4px; color: #3a2e16;
+  }
+  .worksheet .score{
+    font-family:'Patrick Hand', cursive; font-size: 1.05rem; color: #6b5b2a;
+    margin-bottom: 16px;
+  }
+  #score-val{ font-weight:700; color:#b3541e; }
+  .problem{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 1.4rem; font-weight: 700; margin-bottom: 14px;
+  }
+  .answer-row{ display:flex; gap: 10px; flex-wrap:wrap; align-items:center; }
+  .answer-row input{
+    background: #fffdf5; color: #2a2016; border: 2px solid #c9b878; width: 120px;
+  }
+  .feedback{
+    margin-top: 12px; font-family:'Patrick Hand', cursive; font-size: 1.05rem;
+    min-height: 26px;
+  }
+  .feedback.ok{ color: #2e7d32; }
+  .feedback.no{ color: #c0392b; }
+  .worksheet .btn-outline{
+    background: transparent; border: 2px solid #8a5a34; color: #5b3c1f;
+  }
+
+  footer{
+    text-align:center; margin-top: 30px; font-family:'Patrick Hand', cursive;
+    color: var(--chalk-dim); font-size: 0.85rem;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .dust{ animation: none; display:none; }
+    .rule-card:hover, .btn:hover{ transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="board" id="board">
+  <header>
+    <p class="eyebrow">Papan Pintar Matematika</p>
+    <h1>Bilangan <span>Berpangkat</span> &amp; <span class="akar-word">Akar</span></h1>
+    <p class="sub"><span class="radical-doodle">√‾‾‾</span> Kuasai rumusnya, coba kalkulatornya, lalu buktikan lewat latihan soal!</p>
+  </header>
+
+  <!-- RUMUS PANGKAT -->
+  <section>
+    <div class="section-title"><span class="chalk-underline"></span> Rumus Bilangan Berpangkat</div>
+    <div class="rule-grid" id="rules-pangkat"></div>
+  </section>
+
+  <!-- RUMUS AKAR -->
+  <section>
+    <div class="section-title"><span class="chalk-underline" style="background:var(--pink)"></span> Rumus Bilangan Akar</div>
+    <div class="rule-grid" id="rules-akar"></div>
+  </section>
+
+  <!-- KALKULATOR -->
+  <section>
+    <div class="section-title"><span class="chalk-underline" style="background:var(--blue)"></span> Kalkulator Pangkat &amp; Akar</div>
+    <div class="calc-wrap">
+      <div class="calc-box pangkat">
+        <h3>Kalkulator Pangkat</h3>
+        <p class="hint">Masukkan basis (a) dan pangkat (n) untuk menghitung aⁿ</p>
+        <div class="input-row">
+          <div class="field">
+            <label for="p-basis">Basis (a)</label>
+            <input type="number" id="p-basis" value="2">
+          </div>
+          <div class="field">
+            <label for="p-pangkat">Pangkat (n)</label>
+            <input type="number" id="p-pangkat" value="5">
+          </div>
+          <button class="btn btn-yellow" onclick="hitungPangkat()" style="align-self:flex-end;">Hitung</button>
+        </div>
+        <div class="result pangkat" id="hasil-pangkat">Hasil akan muncul di sini ✨</div>
+      </div>
+
+      <div class="calc-box akar">
+        <h3>Kalkulator Akar</h3>
+        <p class="hint">Masukkan indeks akar (n) dan bilangan (a) untuk menghitung ⁿ√a</p>
+        <div class="input-row">
+          <div class="field">
+            <label for="a-indeks">Indeks (n)</label>
+            <input type="number" id="a-indeks" value="2">
+          </div>
+          <div class="field">
+            <label for="a-bilangan">Bilangan (a)</label>
+            <input type="number" id="a-bilangan" value="64">
+          </div>
+          <button class="btn btn-pink" onclick="hitungAkar()" style="align-self:flex-end;">Hitung</button>
+        </div>
+        <div class="result akar" id="hasil-akar">Hasil akan muncul di sini ✨</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LATIHAN SOAL -->
+  <section>
+    <div class="section-title"><span class="chalk-underline" style="background:var(--yellow)"></span> Latihan Soal</div>
+    <div class="worksheet">
+      <div class="pin"></div>
+      <h3>Lembar Latihanku</h3>
+      <div class="score">Skor: <span id="score-val">0</span> benar dari <span id="score-total">0</span> soal &nbsp;•&nbsp; 🔥 Beruntun: <span id="streak-val">0</span></div>
+      <div class="problem" id="soal-teks">Memuat soal...</div>
+      <div class="answer-row">
+        <input type="text" id="jawaban-input" placeholder="Jawabanmu">
+        <button class="btn btn-yellow" onclick="cekJawaban()">Cek Jawaban</button>
+        <button class="btn btn-outline" onclick="buatSoalBaru()">Soal Baru ⟳</button>
+      </div>
+      <div class="feedback" id="feedback-teks"></div>
+    </div>
+  </section>
+
+  <footer>Terus berlatih, semakin lama semakin jago! 🎓</footer>
+</div>
+
+<script>
+/* ------- Chalk dust particles ------- */
+(function(){
+  const board = document.getElementById('board');
+  const n = 18;
+  for(let i=0;i<n;i++){
+    const d = document.createElement('div');
+    d.className = 'dust';
+    d.style.left = (Math.random()*100) + '%';
+    d.style.animationDuration = (6 + Math.random()*8) + 's';
+    d.style.animationDelay = (Math.random()*10) + 's';
+    d.style.opacity = 0.15 + Math.random()*0.25;
+    board.appendChild(d);
+  }
+})();
+
+/* ------- Rumus data ------- */
+const rulesPangkat = [
+  {f:'aᵐ × aⁿ = aᵐ⁺ⁿ', d:'Perkalian dua bilangan berpangkat dengan basis sama, pangkatnya dijumlahkan.', e:'2³ × 2⁴ = 2⁷ = 128'},
+  {f:'aᵐ ÷ aⁿ = aᵐ⁻ⁿ', d:'Pembagian dua bilangan berpangkat dengan basis sama, pangkatnya dikurangkan.', e:'3⁶ ÷ 3² = 3⁴ = 81'},
+  {f:'(aᵐ)ⁿ = aᵐˣⁿ', d:'Pangkat dari pangkat, kedua pangkat dikalikan.', e:'(2²)³ = 2⁶ = 64'},
+  {f:'(a × b)ⁿ = aⁿ × bⁿ', d:'Pangkat dari perkalian, setiap faktor dipangkatkan.', e:'(2×3)² = 2²×3² = 36'},
+  {f:'(a / b)ⁿ = aⁿ / bⁿ', d:'Pangkat dari pembagian, pembilang dan penyebut dipangkatkan.', e:'(4/2)³ = 4³/2³ = 8'},
+  {f:'a⁰ = 1', d:'Bilangan apa pun (kecuali 0) dipangkatkan nol hasilnya 1.', e:'99⁰ = 1'},
+  {f:'a⁻ⁿ = 1 / aⁿ', d:'Pangkat negatif menjadi pecahan dengan pangkat positif.', e:'2⁻³ = 1/8 = 0.125'},
+  {f:'aᵐ/ⁿ = ⁿ√(aᵐ)', d:'Pangkat pecahan sama dengan akar pangkat n dari aᵐ.', e:'8²ᐟ³ = ³√(8²) = 4'},
+];
+const rulesAkar = [
+  {f:'√a × √b = √(a × b)', d:'Perkalian dua akar kuadrat digabung dalam satu akar.', e:'√2 × √8 = √16 = 4'},
+  {f:'√a ÷ √b = √(a ÷ b)', d:'Pembagian dua akar kuadrat digabung dalam satu akar.', e:'√50 ÷ √2 = √25 = 5'},
+  {f:'√(a²) = a, a ≥ 0', d:'Akar kuadrat dari bilangan kuadrat kembali ke bilangan semula.', e:'√(7²) = 7'},
+  {f:'ⁿ√a = a¹ᐟⁿ', d:'Akar pangkat n sama dengan pangkat pecahan 1/n.', e:'³√27 = 27¹ᐟ³ = 3'},
+  {f:'p√a + q√a = (p+q)√a', d:'Akar sejenis (bilangan di dalam akar sama) bisa dijumlahkan.', e:'2√3 + 5√3 = 7√3'},
+  {f:'1/√a = √a / a', d:'Merasionalkan penyebut dengan mengalikan √a/√a.', e:'1/√2 = √2/2 ≈ 0.707'},
+];
+
+function renderRules(list, containerId, cls){
+  const c = document.getElementById(containerId);
+  c.innerHTML = list.map(r => `
+    <div class="rule-card ${cls}">
+      <p class="rule-formula">${r.f}</p>
+      <p class="rule-desc">${r.d}</p>
+      <p class="rule-example">Contoh: ${r.e}</p>
+    </div>
+  `).join('');
+}
+renderRules(rulesPangkat, 'rules-pangkat', 'pangkat');
+renderRules(rulesAkar, 'rules-akar', 'akar');
+
+/* ------- Kalkulator Pangkat ------- */
+function hitungPangkat(){
+  const a = parseFloat(document.getElementById('p-basis').value);
+  const n = parseFloat(document.getElementById('p-pangkat').value);
+  const out = document.getElementById('hasil-pangkat');
+  if(isNaN(a) || isNaN(n)){
+    out.innerHTML = 'Isi basis dan pangkat dengan angka ya 🙂';
+    return;
+  }
+  const hasil = Math.pow(a, n);
+  let langkah = '';
+  if(Number.isInteger(n) && n >= 2 && n <= 8 && Number.isInteger(a)){
+    langkah = `${a}${supNum(n)} = ` + Array(n).fill(a).join(' × ') + ` = `;
+  } else if(n === 0){
+    langkah = `${a}⁰ = `;
+  } else if(n < 0){
+    langkah = `${a}${supNum(n)} = 1 / ${a}${supNum(-n)} = 1 / ${Math.pow(a,-n)} = `;
+  } else {
+    langkah = `${a}${supNum(n)} = `;
+  }
+  out.innerHTML = `<div>${langkah}<span class="big">${trimNum(hasil)}</span></div>`;
+}
+
+function supNum(n){
+  const map = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','.':'˙'};
+  return String(n).split('').map(ch => map[ch] !== undefined ? map[ch] : ch).join('');
+}
+function trimNum(x){
+  if(!isFinite(x)) return 'tak terdefinisi';
+  const r = Math.round(x*1e6)/1e6;
+  return r.toString();
+}
+
+/* ------- Kalkulator Akar ------- */
+function hitungAkar(){
+  const n = parseFloat(document.getElementById('a-indeks').value);
+  const a = parseFloat(document.getElementById('a-bilangan').value);
+  const out = document.getElementById('hasil-akar');
+  if(isNaN(n) || isNaN(a) || n === 0){
+    out.innerHTML = 'Isi indeks (bukan 0) dan bilangan dengan angka ya 🙂';
+    return;
+  }
+  if(a < 0 && n % 2 === 0){
+    out.innerHTML = `Tidak terdefinisi dalam bilangan real, karena akar genap dari bilangan negatif.`;
+    return;
+  }
+  const sign = a < 0 ? -1 : 1;
+  const hasil = sign * Math.pow(Math.abs(a), 1/n);
+  const bulat = Math.round(hasil);
+  const isPerfect = Math.abs(Math.pow(bulat, n) - a) < 1e-6;
+  const akarSimbol = n === 2 ? '√' : (n + '√');
+  let ket = isPerfect
+    ? `karena ${bulat}${supNum(n)} = ${a}`
+    : `≈ ${trimNum(Math.round(hasil*1000)/1000)} (bukan akar sempurna)`;
+  out.innerHTML = `<div>${akarSimbol}${a} = <span class="big">${isPerfect ? bulat : trimNum(Math.round(hasil*1000)/1000)}</span></div><div style="margin-top:6px;font-size:0.8rem;color:var(--chalk-dim)">${ket}</div>`;
+}
+
+/* ------- Latihan Soal ------- */
+let skor = 0, total = 0, streak = 0, jawabanBenar = null;
+
+function acak(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+function buatSoalBaru(){
+  const tipe = Math.random() < 0.5 ? 'pangkat' : 'akar';
+  const teksEl = document.getElementById('soal-teks');
+  const fbEl = document.getElementById('feedback-teks');
+  fbEl.textContent = '';
+  fbEl.className = 'feedback';
+  document.getElementById('jawaban-input').value = '';
+
+  if(tipe === 'pangkat'){
+    const a = acak(2, 9);
+    const n = acak(2, 3);
+    jawabanBenar = Math.pow(a, n);
+    teksEl.textContent = `Berapakah hasil dari ${a}${supNum(n)} ?`;
+  } else {
+    const akarDasar = acak(2, 12);
+    const n = Math.random() < 0.7 ? 2 : 3;
+    const a = Math.pow(akarDasar, n);
+    jawabanBenar = akarDasar;
+    const simbol = n === 2 ? '√' : '³√';
+    teksEl.textContent = `Berapakah hasil dari ${simbol}${a} ?`;
+  }
+}
+
+function cekJawaban(){
+  const input = document.getElementById('jawaban-input');
+  const fbEl = document.getElementById('feedback-teks');
+  const jawabanUser = parseFloat(input.value);
+
+  if(input.value.trim() === '' || isNaN(jawabanUser)){
+    fbEl.textContent = 'Isi jawabanmu dulu ya!';
+    fbEl.className = 'feedback no';
+    return;
+  }
+
+  total++;
+  if(jawabanUser === jawabanBenar){
+    skor++;
+    streak++;
+    fbEl.textContent = '✅ Benar! Mantap, lanjut ke soal berikutnya.';
+    fbEl.className = 'feedback ok';
+  } else {
+    streak = 0;
+    fbEl.textContent = `❌ Belum tepat. Jawaban yang benar: ${jawabanBenar}. Yuk coba soal lain!`;
+    fbEl.className = 'feedback no';
+  }
+  document.getElementById('score-val').textContent = skor;
+  document.getElementById('score-total').textContent = total;
+  document.getElementById('streak-val').textContent = streak;
+
+  setTimeout(buatSoalBaru, 1400);
+}
+
+buatSoalBaru();
+</script>
+</body>
+</html>
